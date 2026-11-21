@@ -242,10 +242,10 @@ function loadPhoto(w, h) {
 
 function baseParams() {
   return {
-    amount: 70,
+    amount: 100,
     scale: 100,
     speed: 55,
-    size: 50,
+    size: 55,
     ax: 0.5,
     ay: 0.5,
     feather: 40,

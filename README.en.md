@@ -51,10 +51,10 @@ dist/mos_ripple/             legacy alias (= zh-zh)
 
 | # | Parameter | id | Type | Default | Range | Group | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Refraction | `amount` | slider | 70 % | 0–300 | Shape | Total displacement; higher = stronger relief |
+| 1 | Refraction | `amount` | slider | 100 % | 0–300 | Shape | Total displacement; higher = stronger relief |
 | 2 | Ring spacing | `scale` | slider | 100 % | 5–400 | Shape | Distance between crests; higher = sparser rings |
 | 3 | Flow speed | `speed` | slider | 55 % | 0–300 | Shape | Phase speed; 0 = completely still |
-| 4 | Influence | `size` | slider | 50 % | 2–100 | Shape | Amplitude decay scale; lower = ripples die sooner |
+| 4 | Influence | `size` | slider | 55 % | 2–100 | Shape | Amplitude decay scale; lower = ripples die sooner |
 | 5 | Center | `anchor` | point | (0.5, 0.5) | 0–1 | Shape | Drop point, also the phase origin |
 | 6 | Feather | `feather` | slider | 40 % | 0–100 | Shape | Height-field blur radius + highlight width |
 | 7 | Edge fade | `edge_fade` | slider | 50 % | 0–100 | Shape | Width of the frame-edge fade band; 0 = no fade |
@@ -81,7 +81,7 @@ untouched.
 - **Ring spacing**: `Ring spacing` 100 % is about 54 px per crest at 960×540;
   40–70 is tight rain, 120–200 is a slow, large water surface. Below 15 % the
   half-resolution grid approaches Nyquist and dense rings start to alias.
-- **Influence**: `Influence` 50 % covers roughly 0.25 × the short side in radius;
+- **Influence**: `Influence` 55 % covers roughly 0.275 × the short side in radius;
   beyond that the amplitude falls as `1/(1+q⁴)`. Use 90–100 for “the whole pool”.
 - **Feather**: 0 = cut ring edges and needle highlights; 40–60 is natural water;
   80–100 approaches a matte/frosted surface. There is no separate frost
