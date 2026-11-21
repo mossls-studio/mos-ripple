@@ -98,7 +98,7 @@ unsafe fn build_height(
             let edge = maxf(0.0, 1.0 - q * 0.16);
             let cf = clamp01((r - calm_flat) * inv_calm_ramp);
             let fade = smoothstep01(cf);
-            let v = 0.62 * env * edge * fade * fsin(k * r + phase0);
+            let v = 0.50 * env * edge * fade * fsin(k * r + phase0);
             *hb.add(row + x) = v;
             x += 1;
         }
@@ -110,7 +110,7 @@ unsafe fn build_height(
     let radius = clamp01(feather * 0.01) * 0.02 * min_grid;
     blur1_inplace(hb, gw, gh, radius, pre);
 
-    (lambda_full * 1.5, min_grid * 0.105)
+    (lambda_full * 1.15, min_grid * 0.105)
 }
 
 // ---------------------------------------------------------------- 渲染
@@ -362,12 +362,15 @@ pub extern "C" fn ec_render(
                     let g2 = g1 * g1;
                     let g4 = g2 * g2;
                     let fres = g4 * g1 * rim * (0.6 + 1.4 * dir) * fres_k;
+                    // 亮背景上收一点高光，别把白窗烧成一团光。
+                    let lum = clamp01(r * 0.299 + g * 0.587 + b * 0.114);
+                    let atten = 1.0 - 0.55 * lum;
                     let lr = spec * 0.98 + fres * 0.72;
                     let lg = spec * 0.99 + fres * 0.86;
                     let lb = spec * 1.00 + fres * 1.00;
-                    r += lr * a * fade;
-                    g += lg * a * fade;
-                    b += lb * a * fade;
+                    r += lr * a * fade * atten;
+                    g += lg * a * fade * atten;
+                    b += lb * a * fade * atten;
                 }
 
                 if mix < 1.0 {

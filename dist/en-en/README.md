@@ -51,15 +51,15 @@ dist/mos_ripple/             legacy alias (= zh-zh)
 
 | # | Parameter | id | Type | Default | Range | Group | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | Refraction | `amount` | slider | 160 % | 0–300 | Shape | Total displacement; higher = stronger relief |
+| 1 | Refraction | `amount` | slider | 70 % | 0–300 | Shape | Total displacement; higher = stronger relief |
 | 2 | Ring spacing | `scale` | slider | 100 % | 5–400 | Shape | Distance between crests; higher = sparser rings |
 | 3 | Flow speed | `speed` | slider | 55 % | 0–300 | Shape | Phase speed; 0 = completely still |
-| 4 | Influence | `size` | slider | 70 % | 2–100 | Shape | Amplitude decay scale; lower = ripples die sooner |
+| 4 | Influence | `size` | slider | 50 % | 2–100 | Shape | Amplitude decay scale; lower = ripples die sooner |
 | 5 | Center | `anchor` | point | (0.5, 0.5) | 0–1 | Shape | Drop point, also the phase origin |
 | 6 | Feather | `feather` | slider | 40 % | 0–100 | Shape | Height-field blur radius + highlight width |
 | 7 | Edge fade | `edge_fade` | slider | 50 % | 0–100 | Shape | Width of the frame-edge fade band; 0 = no fade |
 | 8 | Dispersion | `dispersion` | slider | 15 % | 0–100 | Surface | R / B refraction difference |
-| 9 | Highlight | `highlight` | slider | 100 % | 0–300 | Surface | Wet sheen + soft glints |
+| 9 | Highlight | `highlight` | slider | 80 % | 0–300 | Surface | Wet sheen + soft glints |
 | 10 | Rim light | `rim` | slider | 60 % | 0–300 | Surface | Grazing-angle Fresnel, biased to the lit side |
 | 11 | Light angle | `light_angle` | angle | 135° | 0–360 | Surface | 0° = right, 90° = up (screen space) |
 | 12 | Tint | `tint` | color | pale blue | — | Surface | Tints transmitted light only |
@@ -81,7 +81,7 @@ untouched.
 - **Ring spacing**: `Ring spacing` 100 % is about 54 px per crest at 960×540;
   40–70 is tight rain, 120–200 is a slow, large water surface. Below 15 % the
   half-resolution grid approaches Nyquist and dense rings start to alias.
-- **Influence**: `Influence` 70 % covers roughly 0.35 × the short side in radius;
+- **Influence**: `Influence` 50 % covers roughly 0.25 × the short side in radius;
   beyond that the amplitude falls as `1/(1+q⁴)`. Use 90–100 for “the whole pool”.
 - **Feather**: 0 = cut ring edges and needle highlights; 40–60 is natural water;
   80–100 approaches a matte/frosted surface. There is no separate frost

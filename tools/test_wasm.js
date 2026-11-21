@@ -242,16 +242,16 @@ function loadPhoto(w, h) {
 
 function baseParams() {
   return {
-    amount: 160,
+    amount: 70,
     scale: 100,
     speed: 55,
-    size: 70,
+    size: 50,
     ax: 0.5,
     ay: 0.5,
     feather: 40,
     edgeFade: 50,
     dispersion: 15,
-    highlight: 100,
+    highlight: 80,
     rim: 60,
     light: 135,
     tint: [0.72, 0.88, 1.0, 1.0],
