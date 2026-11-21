@@ -1,0 +1,11 @@
+{
+  "name": "mos-ripple",
+  "version": "1.0.0",
+  "private": true,
+  "description": "mos_涟漪 — water ripple for EffectCraft",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node tools/test_wasm.js"
+  }
+}

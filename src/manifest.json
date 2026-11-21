@@ -1,0 +1,175 @@
+{
+  "api": 2,
+  "id": "mos.ripple",
+  "name": "mos_涟漪",
+  "category": "MOS 形变",
+  "version": "1.0.0",
+  "author": "MOSSLS",
+  "description": "被雨点砸中的水面：同心涟漪从落点向外扩散，中心留一块平静水面，振幅随距离衰减；高光与环边按可调羽化变软，效果在画面边缘自然淡出。",
+  "params": [
+    {
+      "id": "amount",
+      "name": "折射强度 %",
+      "type": "slider",
+      "default": 160,
+      "min": 0,
+      "max": 300,
+      "decimals": 1,
+      "group": "形态"
+    },
+    {
+      "id": "scale",
+      "name": "环距 %",
+      "type": "slider",
+      "default": 100,
+      "min": 5,
+      "max": 400,
+      "decimals": 1,
+      "group": "形态"
+    },
+    {
+      "id": "speed",
+      "name": "流速 %",
+      "type": "slider",
+      "default": 55,
+      "min": 0,
+      "max": 300,
+      "decimals": 1,
+      "group": "形态"
+    },
+    {
+      "id": "size",
+      "name": "影响范围 %",
+      "type": "slider",
+      "default": 70,
+      "min": 2,
+      "max": 100,
+      "decimals": 1,
+      "group": "形态"
+    },
+    {
+      "id": "anchor",
+      "name": "中心",
+      "type": "point",
+      "default": [
+        0.5,
+        0.5
+      ],
+      "group": "形态"
+    },
+    {
+      "id": "feather",
+      "name": "羽化 %",
+      "type": "slider",
+      "default": 40,
+      "min": 0,
+      "max": 100,
+      "decimals": 1,
+      "group": "形态"
+    },
+    {
+      "id": "edge_fade",
+      "name": "边缘淡出 %",
+      "type": "slider",
+      "default": 50,
+      "min": 0,
+      "max": 100,
+      "decimals": 1,
+      "group": "形态"
+    },
+    {
+      "id": "dispersion",
+      "name": "色散 %",
+      "type": "slider",
+      "default": 15,
+      "min": 0,
+      "max": 100,
+      "decimals": 1,
+      "group": "质感"
+    },
+    {
+      "id": "highlight",
+      "name": "高光 %",
+      "type": "slider",
+      "default": 100,
+      "min": 0,
+      "max": 300,
+      "decimals": 1,
+      "group": "质感"
+    },
+    {
+      "id": "rim",
+      "name": "边缘光 %",
+      "type": "slider",
+      "default": 60,
+      "min": 0,
+      "max": 300,
+      "decimals": 1,
+      "group": "质感"
+    },
+    {
+      "id": "light_angle",
+      "name": "光照角度",
+      "type": "angle",
+      "default": 135,
+      "group": "质感"
+    },
+    {
+      "id": "tint",
+      "name": "色调",
+      "type": "color",
+      "default": [
+        0.72,
+        0.88,
+        1.0,
+        1.0
+      ],
+      "group": "质感"
+    },
+    {
+      "id": "tint_amount",
+      "name": "染色 %",
+      "type": "slider",
+      "default": 0,
+      "min": 0,
+      "max": 100,
+      "decimals": 1,
+      "group": "质感"
+    },
+    {
+      "id": "sampling",
+      "name": "采样",
+      "type": "popup",
+      "options": [
+        "双线性",
+        "双三次",
+        "最近邻"
+      ],
+      "default": 0,
+      "group": "输出"
+    },
+    {
+      "id": "edge_mode",
+      "name": "边缘",
+      "type": "popup",
+      "options": [
+        "拉伸边缘",
+        "重复",
+        "镜像",
+        "透明"
+      ],
+      "default": 0,
+      "group": "输出"
+    },
+    {
+      "id": "mix",
+      "name": "混合 %",
+      "type": "slider",
+      "default": 100,
+      "min": 0,
+      "max": 100,
+      "decimals": 0,
+      "group": "输出"
+    }
+  ]
+}

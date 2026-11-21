@@ -1,0 +1,37 @@
+{
+  "category": { "zh": "MOS 形变", "en": "MOS Deform" },
+  "name": { "zh": "mos_涟漪", "en": "mos_ripple" },
+  "description": {
+    "zh": "被雨点砸中的水面：同心涟漪从落点向外扩散，中心留一块平静水面，振幅随距离衰减；高光与环边按可调羽化变软，效果在画面边缘自然淡出。",
+    "en": "Rain-struck water: concentric ripples spread from the drop point, a calm pool stays at the center, and amplitude decays with distance. Highlights and ring edges soften with an adjustable feather, and the effect fades out naturally at the frame edges."
+  },
+  "groups": {
+    "形态": { "zh": "形态", "en": "Shape" },
+    "质感": { "zh": "质感", "en": "Surface" },
+    "输出": { "zh": "输出", "en": "Output" }
+  },
+  "params": {
+    "amount": { "name": { "zh": "折射强度 %", "en": "Refraction %" } },
+    "scale": { "name": { "zh": "环距 %", "en": "Ring spacing %" } },
+    "speed": { "name": { "zh": "流速 %", "en": "Flow speed %" } },
+    "size": { "name": { "zh": "影响范围 %", "en": "Influence %" } },
+    "anchor": { "name": { "zh": "中心", "en": "Center" } },
+    "feather": { "name": { "zh": "羽化 %", "en": "Feather %" } },
+    "edge_fade": { "name": { "zh": "边缘淡出 %", "en": "Edge fade %" } },
+    "dispersion": { "name": { "zh": "色散 %", "en": "Dispersion %" } },
+    "highlight": { "name": { "zh": "高光 %", "en": "Highlight %" } },
+    "rim": { "name": { "zh": "边缘光 %", "en": "Rim light %" } },
+    "light_angle": { "name": { "zh": "光照角度", "en": "Light angle" } },
+    "tint": { "name": { "zh": "色调", "en": "Tint" } },
+    "tint_amount": { "name": { "zh": "染色 %", "en": "Tint amount %" } },
+    "sampling": {
+      "name": { "zh": "采样", "en": "Sampling" },
+      "options": { "zh": ["双线性", "双三次", "最近邻"], "en": ["Bilinear", "Bicubic", "Nearest"] }
+    },
+    "edge_mode": {
+      "name": { "zh": "边缘", "en": "Edges" },
+      "options": { "zh": ["拉伸边缘", "重复", "镜像", "透明"], "en": ["Stretch", "Repeat", "Mirror", "Transparent"] }
+    },
+    "mix": { "name": { "zh": "混合 %", "en": "Mix %" } }
+  }
+}
