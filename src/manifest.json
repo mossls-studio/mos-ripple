@@ -3,7 +3,7 @@
   "id": "mos.ripple",
   "name": "mos_涟漪",
   "category": "MOS 形变",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "MOSSLS",
   "description": "被雨点砸中的水面：同心涟漪从落点向外扩散，中心留一块平静水面，振幅随距离衰减；高光与环边按可调羽化变软，效果在画面边缘自然淡出。",
   "params": [

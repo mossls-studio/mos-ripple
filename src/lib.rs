@@ -42,7 +42,32 @@ pub extern "C" fn ec_alloc(n: i32) -> i32 {
 
 // ---------------------------------------------------------------- 高度场
 
-/// 径向环形波，返回 (折射基准尺度, 法线增益)。
+/// 单通道双线性采样（读半分辨率高度值 `hval` 用）。
+#[inline]
+unsafe fn sample1_at(buf: *const f32, w: i32, h: i32, fx: f32, fy: f32) -> f32 {
+    let x = clampf(fx, 0.0, (w - 1) as f32);
+    let y = clampf(fy, 0.0, (h - 1) as f32);
+    let x0f = floorf(x);
+    let y0f = floorf(y);
+    let x0 = x0f as usize;
+    let y0 = y0f as usize;
+    let x1 = if x0 + 1 < w as usize { x0 + 1 } else { x0 };
+    let y1 = if y0 + 1 < h as usize { y0 + 1 } else { y0 };
+    let tx = x - x0f;
+    let ty = y - y0f;
+    let wi = w as usize;
+    let o00 = y0 * wi + x0;
+    let o01 = y0 * wi + x1;
+    let o10 = y1 * wi + x0;
+    let o11 = y1 * wi + x1;
+    let w00 = (1.0 - tx) * (1.0 - ty);
+    let w01 = tx * (1.0 - ty);
+    let w10 = (1.0 - tx) * ty;
+    let w11 = tx * ty;
+    *buf.add(o00) * w00 + *buf.add(o01) * w01 + *buf.add(o10) * w10 + *buf.add(o11) * w11
+}
+
+/// 径向环形波，返回 (折射基准尺度, 法线增益, 波数 k)。
 ///
 /// `min_full` 是画面短边（画面像素），`inv_g` 是「网格像素 / 画面像素」。
 /// 波长与衰减都在画面像素里算，再乘 `inv_g` 落到半分辨率网格上，
@@ -62,7 +87,7 @@ unsafe fn build_height(
     min_full: f32,
     inv_g: f32,
     pre: *mut f32,
-) -> (f32, f32) {
+) -> (f32, f32, f32) {
     let min_grid = minf(gw as f32, gh as f32);
     let sc = scale * 0.01;
     let sz = size * 0.01;
@@ -106,11 +131,13 @@ unsafe fn build_height(
     }
 
     // 羽化：只对高度场做一次单通道盒式模糊（四趟，半径连续变化）。
-    // 环边和法线一起变软，锐利高光不会像刀刻一样贴在环上。
-    let radius = clamp01(feather * 0.01) * 0.02 * min_grid;
+    // 环边和法线一起变软，并按波长约束上限以免密环被过度抹平。
+    let f_n = clamp01(feather * 0.01);
+    let radius = minf(f_n * 0.02 * min_grid, lambda * 0.22 * f_n);
     blur1_inplace(hb, gw, gh, radius, pre);
 
-    (lambda_full * 1.15, min_grid * 0.105)
+    // 法线增益按波长归一化：最大坡度始终约 0.72，落在波峰侧面而不是拆成双硬线。
+    (lambda_full * 1.15, (lambda / PI) * 0.72, k)
 }
 
 // ---------------------------------------------------------------- 渲染
@@ -189,11 +216,12 @@ pub extern "C" fn ec_render(
     let gn = gw * gh;
 
     let hbuf = arena_alloc(gn * 4) as *mut f32;
+    let hval = arena_alloc(gn * 4) as *mut f32;
     let gbuf = arena_alloc(gn * 4) as *mut f32;
     let src = arena_alloc(n * 16) as *mut f32;
     let long = if w > h { w } else { h };
     let pre = arena_alloc((long + 1) * 16) as *mut f32;
-    if hbuf.is_null() || gbuf.is_null() || src.is_null() || pre.is_null() {
+    if hbuf.is_null() || hval.is_null() || gbuf.is_null() || src.is_null() || pre.is_null() {
         return 1;
     }
 
@@ -205,8 +233,8 @@ pub extern "C" fn ec_render(
             i += 1;
         }
 
-        // ---- 2. 高度场（含单通道羽化）→ 梯度场
-        let (base_disp, normal_gain) = build_height(
+        // ---- 2. 高度场（含单通道羽化）→ 备份高度供波峰判别 → 梯度场
+        let (base_disp, normal_gain, k) = build_height(
             hbuf,
             gw,
             gh,
@@ -221,6 +249,11 @@ pub extern "C" fn ec_render(
             inv_g,
             pre,
         );
+        let mut gi = 0;
+        while gi < gn {
+            *hval.add(gi) = *hbuf.add(gi);
+            gi += 1;
+        }
         make_gradients(hbuf, gbuf, gw, gh);
 
         // ---- 3. 位移与光照参数
@@ -231,17 +264,21 @@ pub extern "C" fn ec_render(
         let la = light_angle * PI / 180.0;
         let lx = fcos(la);
         let ly = -fsin(la); // 屏幕 y 向下，0° = 右、90° = 上
-        let lz = 0.75;
-        let inv_hl = inv_sqrt(lx * lx + ly * ly + (lz + 1.0) * (lz + 1.0));
-        let hx = lx * inv_hl;
-        let hy = ly * inv_hl;
-        let hz = (lz + 1.0) * inv_hl;
+        let lz = 0.50;
+        let inv_ll = inv_sqrt(lx * lx + ly * ly + lz * lz);
+        let lnx = lx * inv_ll;
+        let lny = ly * inv_ll;
+        let lnz = lz * inv_ll;
+        let inv_hl = inv_sqrt(lnx * lnx + lny * lny + (lnz + 1.0) * (lnz + 1.0));
+        let hx = lnx * inv_hl;
+        let hy = lny * inv_hl;
+        let hz = (lnz + 1.0) * inv_hl;
+        let inv_one_minus_hz = 1.0 / (1.0 - hz);
         let two_phase = ca > 0.005;
         // 色散两条边只差几个像素，用双线性就够；双三次留给主采样。
         let chroma_method = if sampling == 1 { 0 } else { sampling };
 
-        // 羽化在着色里的第二个作用：把锐利高光摊宽、菲涅耳收敛。
-        // 高光指数在 ^32（针尖）和 ^12（宽柔）之间按羽化插值。
+        // 羽化在着色里的第二个作用：把高光摊宽、菲涅耳收敛。
         let feather_n = clamp01(feather * 0.01);
         let fres_k = 1.0 - 0.55 * feather_n;
 
@@ -256,6 +293,7 @@ pub extern "C" fn ec_render(
         let ghi = gh as i32;
         let gx_base = hbuf as *const f32;
         let gy_base = gbuf as *const f32;
+        let hv_base = hval as *const f32;
 
         let mut y = 0;
         while y < h {
@@ -338,39 +376,55 @@ pub extern "C" fn ec_render(
                     b *= 1.0 - tk + tint_b * tk;
                 }
 
-                // 高光 + 边缘光（涟漪没有独立的边缘环）。
+                // 高光 + 边缘光：高光落在波峰迎光侧面，波谷与平水面不亮、不描硬边。
                 if (highlight > 0.0 || rim > 0.0) && fade > 0.0 {
                     let nx = -gx * normal_gain;
                     let ny = -gy * normal_gain;
                     let n2 = nx * nx + ny * ny;
-                    let invn = inv_sqrt(n2 + 1.0);
-                    let ndh = (nx * hx + ny * hy + hz) * invn;
-                    let dir = clamp01(ndh);
-                    // Blinn 高光拆成两瓣：
-                    //   ^8  宽而淡的湿润光泽，给水面一点整体潮气；
-                    //   ^12 ~ ^32 柔和碎光，羽化越大越宽，不再是针尖白线。
-                    let d2 = dir * dir;
-                    let d4 = d2 * d2;
-                    let p8 = d4 * d4;
-                    let p12 = p8 * d4;
-                    let p16 = p8 * p8;
-                    let p32 = p16 * p16;
-                    let tight = p32 + (p12 - p32) * feather_n;
-                    let spec = (p8 * 0.11 + tight * 0.55 * (1.0 - 0.25 * feather_n)) * highlight;
-                    // Schlick 菲涅耳：只有接近掠射的陡坡才反光，迎光侧更亮。
-                    let g1 = 1.0 - invn;
-                    let g2 = g1 * g1;
-                    let g4 = g2 * g2;
-                    let fres = g4 * g1 * rim * (0.6 + 1.4 * dir) * fres_k;
-                    // 亮背景上收一点高光，别把白窗烧成一团光。
-                    let lum = clamp01(r * 0.299 + g * 0.587 + b * 0.114);
-                    let atten = 1.0 - 0.55 * lum;
-                    let lr = spec * 0.98 + fres * 0.72;
-                    let lg = spec * 0.99 + fres * 0.86;
-                    let lb = spec * 1.00 + fres * 1.00;
-                    r += lr * a * fade * atten;
-                    g += lg * a * fade * atten;
-                    b += lb * a * fade * atten;
+                    if n2 > 1.0e-7 {
+                        let n_mag = sqrtf(n2);
+                        let hv = sample1_at(hv_base, gwi, ghi, x as f32 * inv_g, gy_pos);
+                        let g_norm = sqrtf(gx * gx + gy * gy) / k;
+                        let amp_local = sqrtf(hv * hv + g_norm * g_norm);
+                        let sin_phi = hv / (amp_local + 1.0e-5);
+                        let crest = smoothstep01((sin_phi + 0.15) * 0.95);
+                        let wave_gate = smoothstep01(n_mag * 2.8);
+
+                        let invn = inv_sqrt(n2 + 1.0);
+                        let ndh = (nx * hx + ny * hy + hz) * invn;
+                        let u = clamp01((ndh - hz) * inv_one_minus_hz);
+                        let u2 = u * u;
+                        let u4 = u2 * u2;
+                        let u6 = u4 * u2;
+                        let tight = u6 + (u2 - u6) * feather_n;
+                        let spec = (u2 * 0.24 + tight * 0.56 * (1.0 - 0.22 * feather_n))
+                            * crest
+                            * wave_gate
+                            * highlight;
+
+                        let graz = smoothstep01(n_mag * 1.25);
+                        let fres = (graz * graz) * crest * (0.15 + 0.85 * u) * 0.30 * rim * fres_k;
+
+                        let back_face = clamp01(-(nx * lnx + ny * lny) * 1.1);
+                        let back_shade = back_face
+                            * (1.0 - crest * 0.6)
+                            * wave_gate
+                            * fade
+                            * minf(0.10, highlight * 0.07 + rim * 0.03);
+                        r *= 1.0 - back_shade;
+                        g *= 1.0 - back_shade;
+                        b *= 1.0 - back_shade;
+
+                        // 亮背景上收一点高光，别把白窗烧成一团光。
+                        let lum = clamp01(r * 0.299 + g * 0.587 + b * 0.114);
+                        let atten = 1.0 - 0.55 * lum;
+                        let lr = spec * 0.98 + fres * 0.72;
+                        let lg = spec * 0.99 + fres * 0.86;
+                        let lb = spec * 1.00 + fres * 1.00;
+                        r += lr * a * fade * atten;
+                        g += lg * a * fade * atten;
+                        b += lb * a * fade * atten;
+                    }
                 }
 
                 if mix < 1.0 {

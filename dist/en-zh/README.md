@@ -13,7 +13,7 @@ properties.
 | Effect ID | `mos.ripple` |
 | Name | mos_ripple |
 | Category | MOS Deform |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Author | MOSSLS |
 | Plug-in ABI | 1 (`ec_api_version` = 1) |
 | Manifest schema | 2 (parameter groups) |
@@ -125,10 +125,7 @@ radius). Ring edges and normals soften together, so the sharp highlight is no
 longer pasted onto the ring like a knife cut. This is the only height-field blur;
 there is no per-pixel repeated blur.
 
-**3. Gradient → normal.** The height field is replaced in place by `∂h/∂x`, with
-`∂h/∂y` stored separately. At render time the gradient is read bilinearly:
-displacement `d = (gx, gy) · inv_g · 1.5λ · amount%`, normal
-`n = normalize(−gx·k, −gy·k, 1)` with `k = short-side grid pixels × 0.105`.
+**3. Gradient → normal.** After feathering, the height field is backed up for crest detection and then replaced in place by `∂h/∂x`, with `∂h/∂y` stored separately. At render time the gradient is read bilinearly: displacement `d = (gx, gy) · inv_g · 1.15λ · amount%`, normal `n = normalize(−gx·k, −gy·k, 1)` with `k = (λ / π) × 0.72` normalized by wavelength so the peak slope stays near `0.72` across ring spacings and resolutions.
 
 **4. Dispersion.** R uses `1 − ca` times the displacement, B uses `1 + ca`, and
 G is the midpoint of the two samples. Only two samples instead of three: the
@@ -136,18 +133,11 @@ midpoint error is invisible in 8-bit output at sane dispersion values. When
 dispersion is on, the two chromatic samples stay bilinear; only the main sample
 follows the `Sampling` option.
 
-**5. Lighting.** A Blinn half-vector, not the old slope-space needle glint —
-that used to leave thin white scratch-like lines along the rings. It is split
-into two lobes:
+**5. Lighting.** Uses a flat-water-referenced (`ndh − hz`) single-lobe Blinn half-vector gated by the local analytic wave phase `sin φ`, placing soft highlights on the lit flank of wave crests while smoothly fading out in troughs and flat water:
 
-- `(n·h)⁸`: a broad, faint wet sheen;
-- `(n·h)¹² ~ (n·h)³²`: soft glints, exponent blended by `Feather`; higher feather
-  moves toward `¹²` and widens the highlight. The result is also scaled by
-  `1 − 0.25·feather` so more feather does not mean more brightness.
-
-Fresnel uses Schlick’s fifth power and converges with feather
-(`× (1 − 0.55·feather)`); the bright rim only appears on the lit side. There is
-no separate edge ring — the ripple relies on Fresnel and the softened highlight.
+- `u²` (broad wet sheen) plus `u² ~ u⁶` blended by `Feather`: softens and widens with feather, landing on the lit side of wave crests instead of splitting into hard double edge lines;
+- directional rim light: `smoothstep(|∇| · 1.25)² × crest × (0.15 + 0.85 u)`, attenuated with feather so back-facing edges never get a hard outline;
+- subtle back-slope shading (up to 10%) for crisp volumetric relief.
 
 **6. Edge fade.** Each pixel takes its minimum distance to the four frame edges:
 

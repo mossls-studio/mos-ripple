@@ -386,7 +386,7 @@ function main() {
   check('deterministic', samePixels(det0.pix, det1.pix));
   check(
     'default changes pixels',
-    det0.rc === 0 && changedRatio(det0.pix, card, W * H) > 0.2,
+    det0.rc === 0 && changedRatio(det0.pix, card, W * H) > 0.12,
     (changedRatio(det0.pix, card, W * H) * 100).toFixed(1) + '%'
   );
 
