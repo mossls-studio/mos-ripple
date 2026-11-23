@@ -458,3 +458,126 @@ pub extern "C" fn ec_render(
 
     0
 }
+
+// ---------------------------------------------------------------- 画面叠加层 (Viewer Overlay)
+
+struct BufWriter {
+    ptr: *mut u8,
+    cap: usize,
+    len: usize,
+}
+
+impl BufWriter {
+    fn push_bytes(&mut self, s: &[u8]) {
+        if self.len + s.len() > self.cap {
+            return;
+        }
+        let mut i = 0;
+        while i < s.len() {
+            unsafe {
+                *self.ptr.add(self.len + i) = s[i];
+            }
+            i += 1;
+        }
+        self.len += s.len();
+    }
+
+    fn push_str(&mut self, s: &str) {
+        self.push_bytes(s.as_bytes());
+    }
+
+    fn push_u32(&mut self, mut n: u32) {
+        if n == 0 {
+            self.push_bytes(b"0");
+            return;
+        }
+        let mut buf = [0u8; 12];
+        let mut i = 12;
+        while n > 0 {
+            i -= 1;
+            buf[i] = b'0' + (n % 10) as u8;
+            n /= 10;
+        }
+        self.push_bytes(&buf[i..]);
+    }
+
+    fn push_f32(&mut self, mut v: f32) {
+        if !v.is_finite() {
+            self.push_bytes(b"0.0");
+            return;
+        }
+        if v < 0.0 {
+            self.push_bytes(b"-");
+            v = -v;
+        }
+        let scaled = (v * 10.0 + 0.5).min(9_999_999.0) as u32;
+        self.push_u32(scaled / 10);
+        self.push_bytes(b".");
+        self.push_u32(scaled % 10);
+    }
+
+    fn push_pt(&mut self, x: f32, y: f32) {
+        self.push_bytes(b"[");
+        self.push_f32(x);
+        self.push_bytes(b",");
+        self.push_f32(y);
+        self.push_bytes(b"]");
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn ec_overlay(
+    params: i32,
+    nparams: i32,
+    _time: f64,
+    lw: f64,
+    lh: f64,
+    out: i32,
+    cap: i32,
+) -> i32 {
+    if params == 0 || out == 0 || nparams < 12 || cap < 512 {
+        return 0;
+    }
+    let prm = params as *const f64;
+    let p = |i: usize| -> f32 {
+        let v = unsafe { *prm.add(i) };
+        if v.is_finite() {
+            v as f32
+        } else {
+            0.0
+        }
+    };
+    let scale = clampf(p(1), 5.0, 400.0);
+    let size = clampf(p(3), 2.0, 100.0);
+    let ax = p(4);
+    let ay = p(5);
+    let light_angle = p(11);
+    let min_full = minf(maxf(1.0, lw as f32), maxf(1.0, lh as f32));
+    let lambda_full = maxf(4.0, min_full * (scale * 0.01) * 0.10);
+    let calm_r = maxf(6.0, lambda_full * 0.75);
+    let outer_r = maxf(calm_r + 8.0, (size * 0.01) * min_full * 0.5);
+    let la = light_angle * PI / 180.0;
+    let ldx = fcos(la);
+    let ldy = -fsin(la);
+    let arrow_len = minf(outer_r * 0.85, maxf(32.0, min_full * 0.12));
+
+    let mut w = BufWriter {
+        ptr: out as *mut u8,
+        cap: cap as usize,
+        len: 0,
+    };
+    w.push_str("[{\"kind\":\"circle\",\"center\":");
+    w.push_pt(ax, ay);
+    w.push_str(",\"radius\":");
+    w.push_f32(calm_r);
+    w.push_str(",\"color\":[0.25,0.82,1.0,0.85],\"width\":1.5},{\"kind\":\"circle\",\"center\":");
+    w.push_pt(ax, ay);
+    w.push_str(",\"radius\":");
+    w.push_f32(outer_r);
+    w.push_str(",\"color\":[0.25,0.82,1.0,0.88],\"width\":1.6,\"dashed\":true},{\"kind\":\"arrow\",\"from\":");
+    w.push_pt(ax, ay);
+    w.push_str(",\"to\":");
+    w.push_pt(ax + ldx * arrow_len, ay + ldy * arrow_len);
+    w.push_str(",\"color\":[1.0,0.78,0.22,0.92],\"width\":1.75}]");
+    w.len as i32
+}
