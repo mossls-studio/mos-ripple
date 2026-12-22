@@ -254,5 +254,5 @@ Output goes to `tests/out/engine/`.
 
 ## License
 
-AGPL-3.0-or-later (GNU Affero General Public License, version 3 or later). See
+Apache-2.0 (Apache License, Version 2.0). See
 `LICENSE` in the repository root.

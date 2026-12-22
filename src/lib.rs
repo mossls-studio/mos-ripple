@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 MOSSLS
 //
 // mos_ripple —— 水面涟漪：雨点砸中的水面，同心波从落点向外扩散。

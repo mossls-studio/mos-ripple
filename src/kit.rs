@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 MOSSLS
 //
 // 三个液态插件共用的内核：线性内存竞技场、无 std 数学、采样、模糊、梯度。

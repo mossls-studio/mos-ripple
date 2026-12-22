@@ -226,4 +226,4 @@ effectcraft-cli script tools/engine_check.jsx
 
 ## 许可 / License
 
-AGPL-3.0-or-later（GNU Affero 通用公共许可证第 3 版或更高版本），见仓库根目录的 `LICENSE`。
+Apache-2.0（Apache 许可证第 2 版），见仓库根目录的 `LICENSE`。

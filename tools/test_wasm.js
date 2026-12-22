@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: AGPL-3.0-or-later
+// SPDX-License-Identifier: Apache-2.0
 // Copyright (C) 2026 MOSSLS
 //
 // 无宿主测试：直接加载 wasm，按 ABI 1 的约定铺参数和像素，跑几张测试图看效果。
